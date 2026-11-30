@@ -40,11 +40,15 @@ model logs {
 }
 
 model Location {
-  id        Int             @id @default(autoincrement())
-  vendorId  Int             @unique
-  vendor    Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  id        Int                @id @default(autoincrement())
+  vendorId  Int                @unique
+  vendor    Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   latitude  Decimal
   longitude Decimal
+  address   String?
+  hours     String?
+  startTime TimestamptzString?
+  expiresAt TimestamptzString?
   @@rls
 }
 

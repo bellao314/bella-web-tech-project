@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'21a973c31f25511ae46baf7cb9ff240e5f5670b824be139e091e84ab3b30b712'>;
+  StorageHashBase<'f9de0205327d908c884b0497365af322796590f254bfd7df9a225d51542bf1de'>;
 export type ExecutionHash =
   ExecutionHashBase<'76ee8948067fff39e1b787eafdf2c9319ebe5e0f5029f71536b4f58b92d7790e'>;
 export type ProfileHash =
@@ -241,9 +241,13 @@ export type FieldOutputTypes = {
       readonly vendorId: CodecTypes['pg/int4@1']['output'];
     };
     readonly Location: {
+      readonly address: CodecTypes['pg/text@1']['output'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly hours: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly latitude: CodecTypes['pg/numeric@1']['output'];
       readonly longitude: CodecTypes['pg/numeric@1']['output'];
+      readonly startTime: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly vendorId: CodecTypes['pg/int4@1']['output'];
     };
     readonly logs: {
@@ -285,9 +289,13 @@ export type FieldInputTypes = {
       readonly vendorId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Location: {
+      readonly address: CodecTypes['pg/text@1']['input'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly hours: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly latitude: CodecTypes['pg/numeric@1']['input'];
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
+      readonly startTime: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly vendorId: CodecTypes['pg/int4@1']['input'];
     };
     readonly logs: {
@@ -329,9 +337,13 @@ export type StorageColumnTypes = {
       readonly vendorId: CodecTypes['pg/int4@1']['output'];
     };
     readonly Location: {
+      readonly address: CodecTypes['pg/text@1']['output'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly hours: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly latitude: CodecTypes['pg/numeric@1']['output'];
       readonly longitude: CodecTypes['pg/numeric@1']['output'];
+      readonly startTime: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly vendorId: CodecTypes['pg/int4@1']['output'];
     };
     readonly logs: {
@@ -373,9 +385,13 @@ export type StorageColumnInputTypes = {
       readonly vendorId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Location: {
+      readonly address: CodecTypes['pg/text@1']['input'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly hours: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly latitude: CodecTypes['pg/numeric@1']['input'];
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
+      readonly startTime: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly vendorId: CodecTypes['pg/int4@1']['input'];
     };
     readonly logs: {
@@ -420,9 +436,13 @@ export namespace Models {
     readonly [RelationKeys]?: 'user' | 'vendor';
   };
   export type public_Location = {
+    address: CodecTypes['pg/text@1']['output'] | null;
+    expiresAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    hours: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/int4@1']['output'];
     latitude: CodecTypes['pg/numeric@1']['output'];
     longitude: CodecTypes['pg/numeric@1']['output'];
+    startTime: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     vendorId: CodecTypes['pg/int4@1']['output'];
     vendor: public_Vendor;
     readonly [RelationKeys]?: 'vendor';
@@ -570,6 +590,24 @@ type ContractBase = Omit<
             };
             readonly Location: {
               columns: {
+                readonly address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly hours: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -590,6 +628,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly startTime: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly vendorId: {
@@ -896,6 +940,21 @@ type ContractBase = Omit<
           };
           readonly Location: {
             readonly fields: {
+              readonly address: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly hours: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -907,6 +966,13 @@ type ContractBase = Omit<
               readonly longitude: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly startTime: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
               };
               readonly vendorId: {
                 readonly nullable: false;
@@ -931,9 +997,13 @@ type ContractBase = Omit<
               readonly table: 'Location';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly address: { readonly column: 'address' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly hours: { readonly column: 'hours' };
                 readonly id: { readonly column: 'id' };
                 readonly latitude: { readonly column: 'latitude' };
                 readonly longitude: { readonly column: 'longitude' };
+                readonly startTime: { readonly column: 'startTime' };
                 readonly vendorId: { readonly column: 'vendorId' };
               };
             };

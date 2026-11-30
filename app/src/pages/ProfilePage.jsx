@@ -580,6 +580,9 @@ export default function ProfilePage() {
       if (diff <= 0) {
         const expiredTimer = setTimeout(() => {
           resetBusinessLocationHours(name || "My Business")
+          if (token) {
+            putApi("/user/profile", { clearLocation: true, city: null }).catch(() => {})
+          }
           setCustomLocAddress("")
           setCustomStartDateTime("")
           setCustomFinishDateTime("")
@@ -588,6 +591,9 @@ export default function ProfilePage() {
       } else {
         const timerId = setTimeout(() => {
           resetBusinessLocationHours(name || "My Business")
+          if (token) {
+            putApi("/user/profile", { clearLocation: true, city: null }).catch(() => {})
+          }
           setCustomLocAddress("")
           setCustomStartDateTime("")
           setCustomFinishDateTime("")
@@ -600,7 +606,7 @@ export default function ProfilePage() {
     }
 
     return () => timers.forEach((t) => clearTimeout(t))
-  }, [businessData, name])
+  }, [businessData, name, token])
 
   const handleSaveBusinessLocationHours = async (e) => {
     e.preventDefault()
@@ -704,6 +710,10 @@ export default function ProfilePage() {
           city,
           latitude: lat,
           longitude: lng,
+          address: geo.formattedAddress || cleanAddress,
+          hours: displayHours,
+          startTime: startDate.toISOString(),
+          expiresAt: finishDate.toISOString(),
         })
       } catch {
         // Backend update optional
@@ -723,6 +733,9 @@ export default function ProfilePage() {
 
   const handleResetBusinessLocation = () => {
     resetBusinessLocationHours(name || "My Business")
+    if (token) {
+      putApi("/user/profile", { clearLocation: true, city: null }).catch(() => {})
+    }
     setCustomLocAddress("")
     setCustomStartDateTime("")
     setCustomFinishDateTime("")

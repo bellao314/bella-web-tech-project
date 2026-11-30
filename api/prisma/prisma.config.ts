@@ -6,7 +6,7 @@ import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./api/prisma/contract.prisma",
+    contract: "./contract.prisma",
     db: {
       connection: process.env['DIRECT_URL'] || process.env['DATABASE_URL']!,
     },

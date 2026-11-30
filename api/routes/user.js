@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { db } from "../prisma/db.ts";
-import { formatVendor, vendorBrandingStore } from "./vendors.js";
+import { formatVendor, isLocationExpired, vendorBrandingStore } from "./vendors.js";
 import { geocodeAddress } from "../services/google-maps.service.js";
 
 const router = Router();
@@ -126,13 +126,45 @@ export async function handleProfile(req, res, next) {
 		const userBanner = user.banner || userBranding.banner || null;
 
 		let vendor = null;
+		let businessLocation = null;
+		let effectiveCity = user.city || null;
+		let effectiveLat = user.latitude != null ? Number(user.latitude) : null;
+		let effectiveLng = user.longitude != null ? Number(user.longitude) : null;
+
 		if (userType === "business" || userType === "vendor") {
 			try {
-				vendor = await db.orm.public.Vendor.where({ email: user.email }).first();
+				vendor = await db.orm.public.Vendor.where({ email: user.email }).include("location").first();
 				if (!vendor && user.name) {
-					vendor = await db.orm.public.Vendor.where({ name: user.name }).first();
+					vendor = await db.orm.public.Vendor.where({ name: user.name }).include("location").first();
 				}
 			} catch {}
+
+			if (vendor?.location) {
+				if (isLocationExpired(vendor.location)) {
+					try {
+						await db.orm.public.Location.where({ id: vendor.location.id }).delete();
+						await db.orm.public.User.where({ id: user.id }).update({
+							city: null,
+							latitude: null,
+							longitude: null,
+							updatedAt: new Date(),
+						});
+					} catch {}
+					effectiveCity = null;
+					effectiveLat = null;
+					effectiveLng = null;
+				} else {
+					businessLocation = {
+						city: effectiveCity || vendor.city || null,
+						address: vendor.location.address || null,
+						hours: vendor.location.hours || null,
+						latitude: Number(vendor.location.latitude),
+						longitude: Number(vendor.location.longitude),
+						startTime: vendor.location.startTime || null,
+						expiresAt: vendor.location.expiresAt || null,
+					};
+				}
+			}
 		}
 		const vendorType = vendor?.type || vendorTypeStore.get(user.id) || (user.email ? vendorTypeStore.get(user.email) : null) || "Mobile Food & Beverage";
 
@@ -145,9 +177,10 @@ export async function handleProfile(req, res, next) {
 				accountType: userType,
 				vendorType: userType === "business" || userType === "vendor" ? vendorType : undefined,
 				category: userType === "business" || userType === "vendor" ? vendorType : undefined,
-				city: user.city || null,
-				latitude: user.latitude != null ? Number(user.latitude) : null,
-				longitude: user.longitude != null ? Number(user.longitude) : null,
+				city: effectiveCity,
+				latitude: effectiveLat,
+				longitude: effectiveLng,
+				businessLocation: userType === "business" || userType === "vendor" ? businessLocation : undefined,
 				logo: userLogo,
 				banner: userBanner,
 				createdAt: user.createdAt,
@@ -172,7 +205,7 @@ export async function handleUpdateProfile(req, res, next) {
 			return res.status(401).json({ error: "Authentication is required." });
 		}
 
-		const { city, name, email, vendorType, type, logo, banner, password } = req.body || {};
+		const { city, name, email, vendorType, type, logo, banner, password, startTime, expiresAt, address, hours, clearLocation } = req.body || {};
 		const userType = user.type || user.accountType || "customer";
 		const isBusinessUser = userType === "business" || userType === "vendor";
 
@@ -262,7 +295,11 @@ export async function handleUpdateProfile(req, res, next) {
 			if (updatedEmail) vendorTypeStore.set(updatedEmail, cleanVendorType);
 		}
 
-		if (city !== undefined) {
+		if (isBusinessUser && clearLocation) {
+			updateData.city = null;
+			updateData.latitude = null;
+			updateData.longitude = null;
+		} else if (city !== undefined) {
 			const cleanCity = typeof city === "string" ? city.trim() : "";
 			updateData.city = cleanCity || null;
 
@@ -335,18 +372,26 @@ export async function handleUpdateProfile(req, res, next) {
 							...(banner !== undefined ? { banner: typeof banner === "string" ? banner : null } : {}),
 						});
 					}
-					if (updateData.latitude != null && updateData.longitude != null) {
+					if (clearLocation) {
+						try {
+							await db.orm.public.Location.where({ vendorId: vendor.id }).delete();
+						} catch {}
+					} else if (updateData.latitude != null && updateData.longitude != null) {
+						const locationPayload = {
+							latitude: updateData.latitude,
+							longitude: updateData.longitude,
+							address: typeof address === "string" && address.trim() ? address.trim() : null,
+							hours: typeof hours === "string" && hours.trim() ? hours.trim() : null,
+							startTime: startTime ? new Date(startTime).toISOString() : null,
+							expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
+						};
 						const existingLoc = await db.orm.public.Location.where({ vendorId: vendor.id }).first();
 						if (existingLoc) {
-							await db.orm.public.Location.where({ id: existingLoc.id }).update({
-								latitude: updateData.latitude,
-								longitude: updateData.longitude,
-							});
+							await db.orm.public.Location.where({ id: existingLoc.id }).update(locationPayload);
 						} else {
 							await db.orm.public.Location.create({
 								vendorId: vendor.id,
-								latitude: updateData.latitude,
-								longitude: updateData.longitude,
+								...locationPayload,
 							});
 						}
 					}

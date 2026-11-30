@@ -1,4 +1,3 @@
-import { timeStamp } from 'console';
 import { db } from './db.js';
 // @ts-ignore: export-vendors.js has no TypeScript declaration.
 import { vendors } from './export-vendors.js';
@@ -46,7 +45,6 @@ async function seed() {
           email: vendors[i].email,
           name: vendors[i].name,
           type: "business",
-          updatedAt: new Date(),
         });
 
     const existingVendor = await db.orm.public.Vendor
@@ -79,8 +77,8 @@ async function seed() {
       const lngOffset = (((vendor.id * 31) % 40) - 20) * 0.0012;
       await db.orm.public.Location.create({
         vendorId: vendor.id,
-        latitude: Number((base.lat + latOffset).toFixed(6)),
-        longitude: Number((base.lng + lngOffset).toFixed(6)),
+        latitude: (base.lat + latOffset).toFixed(6),
+        longitude: (base.lng + lngOffset).toFixed(6),
       });
     }
 

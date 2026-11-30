@@ -38,6 +38,12 @@ const CITY_COORDINATES = {
 
 export const vendorBrandingStore = new Map();
 
+export function isLocationExpired(location) {
+  if (!location?.expiresAt) return false;
+  const exp = new Date(location.expiresAt).getTime();
+  return Number.isFinite(exp) && exp <= Date.now();
+}
+
 export function formatVendor(vendor, userCoords = null) {
   const id = Number(vendor.id);
   const storedBranding = vendorBrandingStore.get(id) || {};
@@ -47,11 +53,12 @@ export function formatVendor(vendor, userCoords = null) {
   const latOffset = (((id * 17) % 40) - 20) * 0.0012;
   const lngOffset = (((id * 31) % 40) - 20) * 0.0012;
 
-  const lat = vendor.location?.latitude != null
-    ? Number(vendor.location.latitude)
+  const activeLocation = vendor.location && !isLocationExpired(vendor.location) ? vendor.location : null;
+  const lat = activeLocation?.latitude != null
+    ? Number(activeLocation.latitude)
     : Number((base.lat + latOffset).toFixed(6));
-  const lng = vendor.location?.longitude != null
-    ? Number(vendor.location.longitude)
+  const lng = activeLocation?.longitude != null
+    ? Number(activeLocation.longitude)
     : Number((base.lng + lngOffset).toFixed(6));
 
   let distance = null;
@@ -88,7 +95,9 @@ export function formatVendor(vendor, userCoords = null) {
     distance,
     distanceInMiles,
     keywords: Array.isArray(vendor.keywords) ? vendor.keywords : getVendorKeywords(vendor),
-    hours: "10:00 AM – 6:00 PM",
+    hours: activeLocation?.hours || "10:00 AM – 6:00 PM",
+    ...(activeLocation?.address ? { address: activeLocation.address } : {}),
+    ...(activeLocation?.expiresAt ? { expiresAt: activeLocation.expiresAt } : {}),
   };
 }
 
@@ -99,6 +108,18 @@ router.get("/", async (req, res, next) => {
       rawVendors = (await db.orm.public.Vendor.include("location").all()) || [];
     } catch {
       rawVendors = [];
+    }
+
+    // Remove expired vendor locations from the database
+    for (const v of rawVendors) {
+      if (v.location && isLocationExpired(v.location)) {
+        try {
+          await db.orm.public.Location.where({ id: v.location.id }).delete();
+        } catch {
+          // Ignore DB cleanup errors in offline/test mode
+        }
+        v.location = null;
+      }
     }
 
     const lat = req.query.lat != null && req.query.lat !== "" ? Number(req.query.lat) : null;

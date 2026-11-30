@@ -134,6 +134,27 @@
           },
           "Location": {
             "fields": {
+              "address": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "hours": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -152,6 +173,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "startTime": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
                   "kind": "scalar"
                 }
               },
@@ -183,6 +211,15 @@
             },
             "storage": {
               "fields": {
+                "address": {
+                  "column": "address"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "hours": {
+                  "column": "hours"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -191,6 +228,9 @@
                 },
                 "longitude": {
                   "column": "longitude"
+                },
+                "startTime": {
+                  "column": "startTime"
                 },
                 "vendorId": {
                   "column": "vendorId"
@@ -675,6 +715,21 @@
             },
             "Location": {
               "columns": {
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
+                },
+                "hours": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -693,6 +748,11 @@
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
                   "nullable": false
+                },
+                "startTime": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true
                 },
                 "vendorId": {
                   "codecId": "pg/int4@1",
@@ -969,7 +1029,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "21a973c31f25511ae46baf7cb9ff240e5f5670b824be139e091e84ab3b30b712"
+    "storageHash": "f9de0205327d908c884b0497365af322796590f254bfd7df9a225d51542bf1de"
   },
   "execution": {
     "executionHash": "76ee8948067fff39e1b787eafdf2c9319ebe5e0f5029f71536b4f58b92d7790e",
