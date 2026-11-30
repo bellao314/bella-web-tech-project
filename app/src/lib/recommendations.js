@@ -128,12 +128,6 @@ export const KEYWORD_CATEGORIES = {
   },
 };
 
-export const BROAD_KEYWORDS = new Set([
-  "food", "truck", "food truck", "foodtruck", "dining", "eats", "eat",
-  "lunch", "dinner", "snack", "meal", "cuisine", "market", "local",
-  "craft", "crafts", "crafter", "shopping", "retail", "diy",
-]);
-
 /**
  * Resolve the keyword categories that a vendor belongs to based on their keywords,
  * name, and business type.

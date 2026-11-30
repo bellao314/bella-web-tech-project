@@ -1,14 +1,5 @@
 import { getApi, postApi } from "./api.js";
 
-export const PRESET_HOURS = [
-  "7:00 AM – 2:00 PM",
-  "8:00 AM – 3:00 PM",
-  "9:00 AM – 4:00 PM",
-  "10:00 AM – 6:00 PM",
-  "11:00 AM – 8:00 PM",
-  "4:00 PM – 10:00 PM",
-];
-
 const STORAGE_KEY = "businessLocationHours";
 const ROLE_KEY = "userAccountType";
 
@@ -283,45 +274,6 @@ export function toLocalDatetimeString(isoOrDate) {
   const hours = pad(d.getHours());
   const minutes = pad(d.getMinutes());
   return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
-/**
- * Format datetime for user-friendly display in profile page and vendor card.
- */
-export function formatDatetimeDisplay(isoOrDate) {
-  if (!isoOrDate) return "Not set";
-  const d = new Date(isoOrDate);
-  if (isNaN(d.getTime())) return String(isoOrDate);
-
-  const now = new Date();
-  const isToday =
-    d.getDate() === now.getDate() &&
-    d.getMonth() === now.getMonth() &&
-    d.getFullYear() === now.getFullYear();
-
-  const timeStr = d.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-
-  if (isToday) {
-    return `Today until ${timeStr}`;
-  }
-
-  const dateStr = d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-  return `${dateStr} until ${timeStr}`;
-}
-
-/**
- * Returns a default datetime-local string (e.g. today at current time or next hour).
- */
-export function getCurrentLocalDatetimeString(offsetHours = 4) {
-  const d = new Date(Date.now() + offsetHours * 3600 * 1000);
-  return toLocalDatetimeString(d);
 }
 
 /**
@@ -755,24 +707,3 @@ export function readFileAsDataUrl(file) {
     reader.readAsDataURL(file);
   });
 }
-
-/**
- * Save business branding images (logo for Map page and banner for Recommendations page).
- */
-export function saveBusinessBranding({ logo, banner }, businessName = "My Business") {
-  const current = getBusinessData(businessName);
-  const updates = {};
-  if (logo !== undefined) updates.logo = logo;
-  if (banner !== undefined) updates.banner = banner;
-  return saveBusinessData({ ...current, ...updates });
-}
-
-/**
- * Reset business branding images.
- */
-export function resetBusinessBranding(businessName = "My Business") {
-  const current = getBusinessData(businessName);
-  return saveBusinessData({ ...current, logo: null, banner: null });
-}
-
-
