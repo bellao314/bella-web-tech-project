@@ -1,19 +1,13 @@
 import { Router } from "express";
-import { db } from "../prisma/db.ts";
 import { getUserFromRequest, getUserFavorites } from "./user.js";
-import { formatVendor } from "./vendors.js";
+import { fetchVendorsWithLocations, formatVendor } from "./vendors.js";
 import { calculateRecommendations, getVendorKeywords } from "../services/recommendations.service.js";
 
 const router = Router();
 
 router.get("/", async (req, res, next) => {
   try {
-    let rawVendors = [];
-    try {
-      rawVendors = (await db.orm.public.Vendor.include("location").all()) || [];
-    } catch {
-      rawVendors = [];
-    }
+    const rawVendors = await fetchVendorsWithLocations();
 
     // Attempt to identify user from Authorization header
     const user = await getUserFromRequest(req);

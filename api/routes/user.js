@@ -94,10 +94,17 @@ export async function getUserFavorites(userId) {
 		const vendors = await Promise.all(
 			rawFavs.map(async (fav) => {
 				try {
-					const rawVendor = await db.orm.public.Vendor
-						.where({ id: Number(fav.vendorId) })
-						.include("location")
-						.first();
+					let rawVendor = null;
+					try {
+						rawVendor = await db.orm.public.Vendor
+							.where({ id: Number(fav.vendorId) })
+							.include("location")
+							.first();
+					} catch {
+						rawVendor = await db.orm.public.Vendor
+							.where({ id: Number(fav.vendorId) })
+							.first();
+					}
 					return rawVendor ? formatVendor(rawVendor) : null;
 				} catch {
 					return null;
@@ -133,9 +140,16 @@ export async function handleProfile(req, res, next) {
 
 		if (userType === "business" || userType === "vendor") {
 			try {
-				vendor = await db.orm.public.Vendor.where({ email: user.email }).include("location").first();
-				if (!vendor && user.name) {
-					vendor = await db.orm.public.Vendor.where({ name: user.name }).include("location").first();
+				try {
+					vendor = await db.orm.public.Vendor.where({ email: user.email }).include("location").first();
+					if (!vendor && user.name) {
+						vendor = await db.orm.public.Vendor.where({ name: user.name }).include("location").first();
+					}
+				} catch {
+					vendor = await db.orm.public.Vendor.where({ email: user.email }).first();
+					if (!vendor && user.name) {
+						vendor = await db.orm.public.Vendor.where({ name: user.name }).first();
+					}
 				}
 			} catch {}
 
@@ -377,22 +391,36 @@ export async function handleUpdateProfile(req, res, next) {
 							await db.orm.public.Location.where({ vendorId: vendor.id }).delete();
 						} catch {}
 					} else if (updateData.latitude != null && updateData.longitude != null) {
-						const locationPayload = {
+						const baseLocation = {
 							latitude: updateData.latitude,
 							longitude: updateData.longitude,
+						};
+						const locationPayload = {
+							...baseLocation,
 							address: typeof address === "string" && address.trim() ? address.trim() : null,
 							hours: typeof hours === "string" && hours.trim() ? hours.trim() : null,
 							startTime: startTime ? new Date(startTime).toISOString() : null,
 							expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
 						};
-						const existingLoc = await db.orm.public.Location.where({ vendorId: vendor.id }).first();
-						if (existingLoc) {
-							await db.orm.public.Location.where({ id: existingLoc.id }).update(locationPayload);
-						} else {
-							await db.orm.public.Location.create({
-								vendorId: vendor.id,
-								...locationPayload,
-							});
+						const existingLoc = await db.orm.public.Location.where({ vendorId: vendor.id }).select("id").first();
+						try {
+							if (existingLoc) {
+								await db.orm.public.Location.where({ id: existingLoc.id }).select("id").update(locationPayload);
+							} else {
+								await db.orm.public.Location.select("id").create({
+									vendorId: vendor.id,
+									...locationPayload,
+								});
+							}
+						} catch {
+							if (existingLoc) {
+								await db.orm.public.Location.where({ id: existingLoc.id }).select("id").update(baseLocation);
+							} else {
+								await db.orm.public.Location.select("id").create({
+									vendorId: vendor.id,
+									...baseLocation,
+								});
+							}
 						}
 					}
 				}

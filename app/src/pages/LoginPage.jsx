@@ -16,6 +16,8 @@ export default function LoginPage({ onLoginSuccess }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [successMessage, setSuccessMessage] = useState("")
@@ -61,11 +63,11 @@ export default function LoginPage({ onLoginSuccess }) {
           accountType,
         })
 
+        login(data.token, true)
         setStoredAccountType(accountType)
         if (accountType === "business") {
           saveBusinessData({ name: name.trim() || undefined })
         }
-        login(data.token, true)
         if (onLoginSuccess) {
           onLoginSuccess(data)
         } else {
@@ -102,6 +104,8 @@ export default function LoginPage({ onLoginSuccess }) {
     setDevResetLink("")
     setPassword("")
     setConfirmPassword("")
+    setShowPassword(false)
+    setShowConfirmPassword(false)
     setAccountType("customer")
   }
 
@@ -254,12 +258,20 @@ export default function LoginPage({ onLoginSuccess }) {
             <div className="input-shell">
               <Icon name="lock" size={18} />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder={isSignUp ? "Create a password (min. 6 chars)" : "Enter your password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                <Icon name={showPassword ? "eye-off" : "eye"} size={18} />
+              </button>
             </div>
           </label>
         )}
@@ -270,12 +282,20 @@ export default function LoginPage({ onLoginSuccess }) {
             <div className="input-shell">
               <Icon name="lock" size={18} />
               <input
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 placeholder="Confirm your password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
               />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+              >
+                <Icon name={showConfirmPassword ? "eye-off" : "eye"} size={18} />
+              </button>
             </div>
           </label>
         )}

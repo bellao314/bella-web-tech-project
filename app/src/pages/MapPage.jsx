@@ -78,7 +78,7 @@ export default function MapPage() {
   }, [])
 
   useEffect(() => {
-    if (!profile?.city) return
+    if (isBusiness || !profile?.city) return
     const hasProfileCoords = profile.latitude != null && profile.longitude != null
     if (hasProfileCoords) return
 
@@ -98,7 +98,7 @@ export default function MapPage() {
     return () => {
       isCancelled = true
     }
-  }, [profile])
+  }, [isBusiness, profile])
 
   const [businessData, setBusinessData] = useState(() => getBusinessData())
 
@@ -110,7 +110,7 @@ export default function MapPage() {
 
   // Timer to watch for business hours start and expiration while on the map
   useEffect(() => {
-    if (!businessData || !isBusinessScheduled(businessData)) return
+    if (!isBusiness || !businessData || !isBusinessScheduled(businessData)) return
 
     if (isBusinessExpired(businessData)) {
       resetBusinessLocationHours()
@@ -148,21 +148,45 @@ export default function MapPage() {
     }
 
     return () => timers.forEach((t) => clearTimeout(t))
-  }, [businessData])
+  }, [isBusiness, businessData])
 
   const userLocation = useMemo(() => {
-    // If business has an active location and operating hours, center the map there
-    if (businessData && isBusinessScheduled(businessData)) {
-      const bLat = Number(businessData.latitude)
-      const bLng = Number(businessData.longitude)
-      if (Number.isFinite(bLat) && Number.isFinite(bLng)) {
-        return {
-          city: businessData.city || businessData.address,
-          coords: { lat: bLat, lng: bLng },
+    if (isBusiness) {
+      // For business/vendor accounts, only use business location data
+      if (businessData && isBusinessScheduled(businessData)) {
+        const bLat = Number(businessData.latitude)
+        const bLng = Number(businessData.longitude)
+        if (Number.isFinite(bLat) && Number.isFinite(bLng)) {
+          return {
+            city: businessData.city || businessData.address,
+            coords: { lat: bLat, lng: bLng },
+          }
         }
       }
+
+      if (profile?.businessLocation) {
+        const blLat = Number(profile.businessLocation.latitude)
+        const blLng = Number(profile.businessLocation.longitude)
+        if (Number.isFinite(blLat) && Number.isFinite(blLng)) {
+          return {
+            city: profile.businessLocation.city || profile.businessLocation.address || profile.city || null,
+            coords: { lat: blLat, lng: blLng },
+          }
+        }
+      }
+
+      if (profile?.latitude != null && profile?.longitude != null) {
+        const pLat = Number(profile.latitude)
+        const pLng = Number(profile.longitude)
+        if (Number.isFinite(pLat) && Number.isFinite(pLng)) {
+          return { city: profile.city || null, coords: { lat: pLat, lng: pLng } }
+        }
+      }
+
+      return { city: profile?.city || null, coords: null }
     }
 
+    // For customer accounts, only use customer location data
     if (updatedLocation) {
       return updatedLocation
     }
@@ -207,11 +231,15 @@ export default function MapPage() {
       coords = null
     }
     return { city, coords }
-  }, [businessData, updatedLocation, profile])
+  }, [isBusiness, businessData, updatedLocation, profile])
 
   const vendors = useMemo(() => {
     const list = collectionFrom(data, ["vendors"]).map(vendorFrom)
-    
+
+    if (!isBusiness) {
+      return list
+    }
+
     // Apply local business branding to any matching vendor in list
     const brandedList = list.map((v) => {
       if (
@@ -267,7 +295,7 @@ export default function MapPage() {
     }
 
     return [businessVendor, ...brandedList]
-  }, [data, businessData])
+  }, [data, businessData, isBusiness])
 
   const sortedVendors = useMemo(() => {
     const userLat = Number(userLocation?.coords?.lat)

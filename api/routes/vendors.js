@@ -101,26 +101,46 @@ export function formatVendor(vendor, userCoords = null) {
   };
 }
 
-router.get("/", async (req, res, next) => {
+export async function fetchVendorsWithLocations() {
+  let rawVendors = [];
   try {
-    let rawVendors = [];
+    rawVendors = (await db.orm.public.Vendor.include("location").all()) || [];
+  } catch {
     try {
-      rawVendors = (await db.orm.public.Vendor.include("location").all()) || [];
+      rawVendors = (await db.orm.public.Vendor.all()) || [];
+      try {
+        const rawLocations = (await db.orm.public.Location.select("id", "vendorId", "latitude", "longitude").all()) || [];
+        const locByVendorId = new Map(rawLocations.map((loc) => [Number(loc.vendorId), loc]));
+        rawVendors = rawVendors.map((v) => ({
+          ...v,
+          location: locByVendorId.get(Number(v.id)) || null,
+        }));
+      } catch {
+        // Location table/columns unavailable; formatVendor falls back to CITY_COORDINATES
+      }
     } catch {
       rawVendors = [];
     }
+  }
 
-    // Remove expired vendor locations from the database
-    for (const v of rawVendors) {
-      if (v.location && isLocationExpired(v.location)) {
-        try {
-          await db.orm.public.Location.where({ id: v.location.id }).delete();
-        } catch {
-          // Ignore DB cleanup errors in offline/test mode
-        }
-        v.location = null;
+  // Remove expired vendor locations from the database
+  for (const v of rawVendors) {
+    if (v.location && isLocationExpired(v.location)) {
+      try {
+        await db.orm.public.Location.where({ id: v.location.id }).delete();
+      } catch {
+        // Ignore DB cleanup errors in offline/test mode
       }
+      v.location = null;
     }
+  }
+
+  return rawVendors;
+}
+
+router.get("/", async (req, res, next) => {
+  try {
+    const rawVendors = await fetchVendorsWithLocations();
 
     const lat = req.query.lat != null && req.query.lat !== "" ? Number(req.query.lat) : null;
     const lng = req.query.lng != null && req.query.lng !== "" ? Number(req.query.lng) : null;

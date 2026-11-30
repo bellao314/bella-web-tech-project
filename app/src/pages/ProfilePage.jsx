@@ -93,14 +93,19 @@ export default function ProfilePage() {
   }, [apiAccountType])
 
   // Customer Location (City) state
-  const [cityInput, setCityInput] = useState(() => localStorage.getItem("userCity") || "")
-  const [currentCity, setCurrentCity] = useState(() => localStorage.getItem("userCity") || "")
+  const [savedCity, setSavedCity] = useState(undefined)
+  const currentCity = savedCity !== undefined
+    ? savedCity
+    : (!isBusiness && profile ? (profile.city ?? "") : (!isBusiness ? (localStorage.getItem("userCity") || "") : ""))
+  const [cityInputDraft, setCityInputDraft] = useState(null)
+  const cityInput = cityInputDraft !== null ? cityInputDraft : currentCity
+  const setCityInput = setCityInputDraft
   const [citySaveMessage, setCitySaveMessage] = useState("")
   const [citySaveError, setCitySaveError] = useState("")
   const [isSavingCity, setIsSavingCity] = useState(false)
 
   useEffect(() => {
-    if (profile) {
+    if (profile && !isBusiness) {
       const city = profile.city ?? localStorage.getItem("userCity") ?? ""
       if (city) {
         localStorage.setItem("userCity", city)
@@ -115,7 +120,7 @@ export default function ProfilePage() {
         localStorage.removeItem("userCityCoords")
       }
     }
-  }, [profile])
+  }, [profile, isBusiness])
 
   const handleSaveCustomerLocation = async (e) => {
     e.preventDefault()
@@ -154,14 +159,16 @@ export default function ProfilePage() {
       }
 
       if (cleanCity) {
-        setCurrentCity(cleanCity)
+        setSavedCity(cleanCity)
+        setCityInputDraft(null)
         localStorage.setItem("userCity", cleanCity)
         if (lat != null && lng != null) {
           localStorage.setItem("userCityCoords", JSON.stringify({ lat, lng }))
         }
         setCitySaveMessage(`Location updated to "${cleanCity}". The map view will now center here.`)
       } else {
-        setCurrentCity("")
+        setSavedCity("")
+        setCityInputDraft(null)
         localStorage.removeItem("userCity")
         localStorage.removeItem("userCityCoords")
         setCitySaveMessage("Location cleared. The map view will use the default center.")
@@ -185,15 +192,32 @@ export default function ProfilePage() {
   const [businessData, setBusinessData] = useState(() => getBusinessData(name || "My Business"))
 
   const userCoords = useMemo(() => {
-    if (isBusiness && businessData && isBusinessScheduled(businessData)) {
-      const bLat = Number(businessData.latitude)
-      const bLng = Number(businessData.longitude)
-      if (Number.isFinite(bLat) && Number.isFinite(bLng)) return { lat: bLat, lng: bLng }
+    if (isBusiness) {
+      if (businessData && isBusinessScheduled(businessData)) {
+        const bLat = Number(businessData.latitude)
+        const bLng = Number(businessData.longitude)
+        if (Number.isFinite(bLat) && Number.isFinite(bLng)) return { lat: bLat, lng: bLng }
+      }
+      if (profile?.businessLocation) {
+        const blLat = Number(profile.businessLocation.latitude)
+        const blLng = Number(profile.businessLocation.longitude)
+        if (Number.isFinite(blLat) && Number.isFinite(blLng)) return { lat: blLat, lng: blLng }
+      }
+      if (profile?.latitude != null && profile?.longitude != null) {
+        const pLat = Number(profile.latitude)
+        const pLng = Number(profile.longitude)
+        if (Number.isFinite(pLat) && Number.isFinite(pLng)) return { lat: pLat, lng: pLng }
+      }
+      return null
     }
+
     if (profile?.latitude != null && profile?.longitude != null) {
       const pLat = Number(profile.latitude)
       const pLng = Number(profile.longitude)
       if (Number.isFinite(pLat) && Number.isFinite(pLng)) return { lat: pLat, lng: pLng }
+    }
+    if (profile?.city === null) {
+      return null
     }
     try {
       const stored = localStorage.getItem("userCityCoords")
@@ -545,7 +569,7 @@ export default function ProfilePage() {
 
   // Timer to watch for schedule start and expiration
   useEffect(() => {
-    if (!businessData || !isBusinessScheduled(businessData)) return
+    if (!isBusiness || !businessData || !isBusinessScheduled(businessData)) return
 
     if (isBusinessExpired(businessData)) {
       const expirationTimer = setTimeout(() => {
@@ -606,7 +630,7 @@ export default function ProfilePage() {
     }
 
     return () => timers.forEach((t) => clearTimeout(t))
-  }, [businessData, name, token])
+  }, [isBusiness, businessData, name, token])
 
   const handleSaveBusinessLocationHours = async (e) => {
     e.preventDefault()
@@ -1199,7 +1223,7 @@ export default function ProfilePage() {
                       type="text"
                       placeholder="e.g. St. Louis, MO"
                       value={cityInput}
-                      onChange={(e) => {setCityInput(e.target.value), setCurrentCity(e.target.value)}}
+                      onChange={(e) => setCityInput(e.target.value)}
                       aria-label="City location"
                     />
                     {cityInput && (

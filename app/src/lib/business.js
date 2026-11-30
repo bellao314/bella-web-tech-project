@@ -566,15 +566,6 @@ export function saveBusinessData(updates) {
     if (hasValidCoords) {
       const coords = { lat, lng };
       localStorage.setItem("businessCoords", JSON.stringify(coords));
-      localStorage.setItem("userCityCoords", JSON.stringify(coords));
-      if (next.city || next.address) {
-        localStorage.setItem("userCity", next.city || next.address);
-      }
-      window.dispatchEvent(
-        new CustomEvent("userLocationUpdated", {
-          detail: { city: next.city || next.address || null, latitude: lat, longitude: lng },
-        })
-      );
     }
 
     window.dispatchEvent(new CustomEvent("businessDataUpdated", { detail: next }));
@@ -611,18 +602,6 @@ export function resetBusinessLocationHours(fallbackName = "My Business") {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(reset));
     localStorage.removeItem("businessCoords");
-
-    // Clear userCityCoords if it matched business location
-    const storedCity = localStorage.getItem("userCity");
-    if (!storedCity || storedCity === current.city || storedCity === current.address) {
-      localStorage.removeItem("userCityCoords");
-      localStorage.removeItem("userCity");
-      window.dispatchEvent(
-        new CustomEvent("userLocationUpdated", {
-          detail: { city: null, latitude: null, longitude: null },
-        })
-      );
-    }
 
     window.dispatchEvent(new CustomEvent("businessDataUpdated", { detail: reset }));
   } catch {

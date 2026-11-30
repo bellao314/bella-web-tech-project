@@ -7,14 +7,25 @@ import { useFavorites } from "../hooks/useFavorites"
 import { useAuth } from "../hooks/useAuth"
 import { calculateRecommendations, getCustomerLikedCategories } from "../lib/recommendations"
 import { matchesVendorSearch } from "../lib/search"
-import { getBusinessData } from "../lib/business"
 
 export default function RecommendedPage() {
   const navigate = useNavigate()
-  const { isVendor } = useAuth()
+  const { token, isVendor } = useAuth()
   const { favorites, isFavorite, toggleFavorite } = useFavorites()
+  const { data: profileData } = useApiResource(token && !isVendor ? "/user/profile" : null, null)
+  const profile = profileData?.profile || profileData?.data || profileData
 
   const userCoords = useMemo(() => {
+    if (profile?.latitude != null && profile?.longitude != null) {
+      const lat = Number(profile.latitude)
+      const lng = Number(profile.longitude)
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        return { lat, lng }
+      }
+    }
+    if (profile?.city === null) {
+      return null
+    }
     try {
       const stored = localStorage.getItem("userCityCoords")
       if (stored) {
@@ -27,15 +38,18 @@ export default function RecommendedPage() {
       // ignore
     }
     return null
-  }, [])
+  }, [profile])
 
   const currentCity = useMemo(() => {
+    if (profile?.city !== undefined) {
+      return profile.city || ""
+    }
     try {
       return localStorage.getItem("userCity") || ""
     } catch {
       return ""
     }
-  }, [])
+  }, [profile])
 
   const endpoint = useMemo(() => {
     if (isVendor) return null
@@ -64,28 +78,10 @@ export default function RecommendedPage() {
   // Compute up to 6 recommended vendors weighted by proximity in miles and keyword categories
   const cards = useMemo(() => {
     if (loading) return []
-    let rawList = collectionFrom(data, ["recommendations", "vendors"])
+    const rawList = collectionFrom(data, ["recommendations", "vendors"])
       .filter((item) => item && typeof item === "object")
       .map(vendorFrom)
       .filter((v) => v && v.name && v.name.trim() && v.name !== "Unnamed vendor")
-
-    // Merge any locally stored business branding if present
-    const businessData = getBusinessData()
-    if (businessData && (businessData.logo || businessData.banner)) {
-      rawList = rawList.map((v) => {
-        if (
-          String(v.id) === String(businessData.id) ||
-          (v.name && businessData.name && v.name.toLowerCase() === businessData.name.toLowerCase())
-        ) {
-          return {
-            ...v,
-            logo: businessData.logo || v.logo,
-            banner: businessData.banner || v.banner,
-          }
-        }
-        return v
-      })
-    }
 
     // Run the recommendation algorithm focusing on keyword categories and proximity
     const recommended = calculateRecommendations({

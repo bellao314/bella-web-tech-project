@@ -33,8 +33,25 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   'Farmington, MO': { lat: 37.7801, lng: -90.4218 },
 };
 
+const DEMO_LIVE_VENDOR_COUNT = 12;
+const THREE_WEEKS_MS = 21 * 24 * 60 * 60 * 1000;
+
+function isMissingColumnError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'sqlState' in error &&
+    error.sqlState === '42703'
+  );
+}
+
 async function seed() {
+  const now = new Date();
+  const demoStartTime = now.toISOString();
+  const demoExpiresAt = new Date(now.getTime() + THREE_WEEKS_MS).toISOString();
+
   for (let i = 0; i < vendors.length; i++) {
+    const isDemoLive = i < DEMO_LIVE_VENDOR_COUNT;
     const existingUser = await db.orm.public.User
       .where({ email: vendors[i].email })
       .first();
@@ -69,17 +86,49 @@ async function seed() {
 
     const existingLoc = await db.orm.public.Location
       .where({ vendorId: vendor.id })
+      .select('id')
       .first();
 
     if (!existingLoc) {
       const base = CITY_COORDINATES[vendor.city] || { lat: 38.6270, lng: -90.1994 };
       const latOffset = (((vendor.id * 17) % 40) - 20) * 0.0012;
       const lngOffset = (((vendor.id * 31) % 40) - 20) * 0.0012;
-      await db.orm.public.Location.create({
+      const location = {
         vendorId: vendor.id,
         latitude: (base.lat + latOffset).toFixed(6),
         longitude: (base.lng + lngOffset).toFixed(6),
-      });
+      };
+
+      try {
+        await db.orm.public.Location.select('id').create({
+          ...location,
+          ...(isDemoLive
+            ? {
+                address: vendor.city,
+                hours: '9:00 AM – 6:00 PM',
+                startTime: demoStartTime,
+                expiresAt: demoExpiresAt,
+              }
+            : {}),
+        });
+      } catch (error) {
+        if (!isDemoLive || !isMissingColumnError(error)) throw error;
+
+        // The database has not yet received the optional Location columns.
+        // Seed the supported fields so this remains usable before migration.
+        await db.orm.public.Location.select('id').create(location);
+      }
+    } else if (isDemoLive) {
+      try {
+        await db.orm.public.Location.where({ id: existingLoc.id }).select('id').update({
+          address: vendor.city,
+          hours: '9:00 AM – 6:00 PM',
+          startTime: demoStartTime,
+          expiresAt: demoExpiresAt,
+        });
+      } catch (error) {
+        if (!isMissingColumnError(error)) throw error;
+      }
     }
 
     console.log(`Seeded user ${user?.email} and vendor ${vendor.name}.`);

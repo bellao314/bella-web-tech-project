@@ -37,14 +37,33 @@ export function useAuth() {
     }
   }, [])
 
-  const login = useCallback((newToken) => {
-    setAuthToken(newToken)
+  const clearCachedLocations = useCallback(() => {
+    try {
+      localStorage.removeItem("userCity")
+      localStorage.removeItem("userCityCoords")
+      localStorage.removeItem("businessLocationHours")
+      localStorage.removeItem("businessCoords")
+      window.dispatchEvent(
+        new CustomEvent("userLocationUpdated", {
+          detail: { city: null, latitude: null, longitude: null },
+        })
+      )
+      window.dispatchEvent(new CustomEvent("businessDataUpdated", { detail: null }))
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const login = useCallback((newToken, rememberMe) => {
+    clearCachedLocations()
+    setAuthToken(newToken, rememberMe)
     setToken(getAuthToken())
     setStoredRole(getStoredAccountType("customer"))
-  }, [])
+  }, [clearCachedLocations])
 
   const logout = useCallback(() => {
     clearAuthToken()
+    clearCachedLocations()
     try {
       localStorage.removeItem("userAccountType")
       window.dispatchEvent(new CustomEvent("accountTypeUpdated", { detail: "customer" }))
@@ -53,7 +72,7 @@ export function useAuth() {
     }
     setToken(null)
     setStoredRole("customer")
-  }, [])
+  }, [clearCachedLocations])
 
   const user = useMemo(() => getUserFromToken(token), [token])
 
