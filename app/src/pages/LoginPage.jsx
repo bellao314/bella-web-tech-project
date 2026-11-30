@@ -118,16 +118,14 @@ export default function LoginPage({ onLoginSuccess }) {
             {isForgotPassword
               ? "RESET PASSWORD"
               : isSignUp
-                ? (accountType === "business" ? "GROW YOUR BUSINESS" : "START EXPLORING")
+                ? "CREATE AN ACCOUNT"
                 : "FINNLEY: A MOBILE VENDOR FINDER"}
           </p>
           <p className="fs-6">
             {isForgotPassword
               ? "Enter your email address and we'll send you a link to reset your password."
               : isSignUp
-                ? (accountType === "business"
-                    ? "Create a business account to share your locations, manage your profile, and connect with customers."
-                    : "Create an account to discover independent vendors and save your favorites.")
+                ? "Create an account to discover independent vendors and save your favorites."
                 : "Discover independent vendors, save the ones you love, and always know where to find them."}
           </p>
         </div>
