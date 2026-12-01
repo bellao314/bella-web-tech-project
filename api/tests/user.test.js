@@ -12,16 +12,26 @@ function response() {
 }
 
 function setupDb({ user = null, favorites = [], vendors = [], favoriteExisting = null } = {}) {
+  const locationQuery = () => ({
+    first: vi.fn().mockResolvedValue(null),
+    update: vi.fn().mockResolvedValue({}),
+    delete: vi.fn().mockResolvedValue({}),
+    select() { return this; },
+  });
   state.db = {
     orm: { public: {
       User: { where: vi.fn(() => ({ first: vi.fn().mockResolvedValue(user), update: vi.fn().mockResolvedValue({}) })) },
       Favorite: { where: vi.fn(() => ({ all: vi.fn().mockResolvedValue(favorites), first: vi.fn().mockResolvedValue(favoriteExisting), delete: vi.fn().mockResolvedValue({}) })), create: vi.fn().mockResolvedValue({}) },
-      Vendor: { where: vi.fn((query) => ({ first: vi.fn().mockResolvedValue(vendors.find((vendor) =>
-        (query.id !== undefined && vendor.id === query.id) ||
-        (query.email !== undefined && vendor.email === query.email) ||
-        (query.name !== undefined && vendor.name === query.name)
-      ) ?? null), include() { return this; } })) },
-      Location: { where: vi.fn(() => ({ first: vi.fn().mockResolvedValue(null) })), create: vi.fn().mockResolvedValue({}) },
+      Vendor: { where: vi.fn((query) => ({
+        first: vi.fn().mockResolvedValue(vendors.find((vendor) =>
+          (query.id !== undefined && vendor.id === query.id) ||
+          (query.email !== undefined && vendor.email === query.email) ||
+          (query.name !== undefined && vendor.name === query.name)
+        ) ?? null),
+        update: vi.fn().mockResolvedValue({}),
+        include() { return this; },
+      })) },
+      Location: { where: vi.fn(locationQuery), select: vi.fn(() => ({ create: vi.fn().mockResolvedValue({}) })), create: vi.fn().mockResolvedValue({}) },
     } },
   };
   return state.db.orm.public;
@@ -91,6 +101,62 @@ describe("user helpers and profile handlers", () => {
     await handleUpdateProfile({ user, body: { logo: "new-logo.png", banner: null } }, res, vi.fn());
     expect(res.body).toMatchObject({ success: true, profile: { logo: "new-logo.png", banner: null } });
     expect(userBrandingStore.get(4)).toEqual({ logo: "new-logo.png", banner: null });
+  });
+
+  it("persists vendor branding, keywords, and a supplied business location", async () => {
+    const user = { id: 5, email: "biz@example.com", name: "Bean Cart", type: "business" };
+    const db = setupDb({ user, vendors: [{ id: 25, email: user.email, name: user.name, type: "Coffee Cart" }] });
+    const res = response();
+
+    await handleUpdateProfile({
+      user,
+      body: {
+        logo: "logo.png",
+        banner: "banner.png",
+        keywords: " coffee, espresso, , pastries ",
+        city: "St. Louis, MO",
+        latitude: 38.627,
+        longitude: -90.199,
+        address: "100 Market St",
+        hours: "8 AM - 2 PM",
+      },
+    }, res, vi.fn());
+
+    expect(res.body.profile).toMatchObject({
+      logo: "logo.png",
+      banner: "banner.png",
+      keywords: ["coffee", "espresso", "pastries"],
+      city: "St. Louis, MO",
+      latitude: 38.627,
+      longitude: -90.199,
+    });
+    expect(userBrandingStore.get(user.id)).toEqual({ logo: "logo.png", banner: "banner.png" });
+    expect(db.Vendor.where.mock.results.at(-1).value.update).toHaveBeenCalledWith({
+      logo: "logo.png",
+      banner: "banner.png",
+      keywords: ["coffee", "espresso", "pastries"],
+      city: "St. Louis, MO",
+    });
+    expect(db.Location.select).toHaveBeenCalledWith("id");
+  });
+
+  it("clears an expired business location from the profile", async () => {
+    const user = { id: 6, email: "expired@example.com", name: "Old Cart", type: "business", city: "St. Louis, MO", latitude: 38.6, longitude: -90.2 };
+    const db = setupDb({
+      user,
+      vendors: [{
+        id: 26,
+        email: user.email,
+        location: { id: 75, latitude: "38.6", longitude: "-90.2", expiresAt: new Date(Date.now() - 1_000).toISOString() },
+      }],
+    });
+    const res = response();
+
+    await handleProfile({ user }, res, vi.fn());
+
+    expect(res.body.profile).toMatchObject({ city: null, latitude: null, longitude: null, businessLocation: null });
+    expect(db.Location.where).toHaveBeenCalledWith({ id: 75 });
+    expect(db.User.where.mock.results.at(-1).value.update).toHaveBeenCalledWith(expect.objectContaining({ city: null }));
   });
 
   it("returns the authenticated user's favorites", async () => {
