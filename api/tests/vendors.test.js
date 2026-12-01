@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ db: null }));
 vi.mock("../prisma/db.ts", () => ({ get db() { return state.db; } }));
 
-const { default: vendorsRouter, formatVendor, vendorBrandingStore } = await import("../routes/vendors.js");
+const { default: vendorsRouter, fetchVendorsWithLocations, formatVendor, vendorBrandingStore } = await import("../routes/vendors.js");
 
 function response() {
   return { statusCode: 200, body: undefined, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
@@ -53,5 +53,44 @@ describe("vendor formatting and routes", () => {
     const res = response();
     await route("/", "get")({ query: { lat: "38.627", lng: "-90.199" } }, res, vi.fn());
     expect(res.body.vendors.map((vendor) => vendor.name)).toEqual(["Near", "Far"]);
+  });
+
+  it("falls back to separate location records and clears expired locations", async () => {
+    const staleLocation = { id: 90, vendorId: 7, latitude: "38.6", longitude: "-90.2", expiresAt: new Date(Date.now() - 1_000).toISOString() };
+    const deleteLocation = vi.fn().mockResolvedValue({});
+    state.db = {
+      orm: { public: {
+        Vendor: {
+          include: vi.fn(() => { throw new Error("relations unavailable"); }),
+          all: vi.fn().mockResolvedValue([{ id: 7, name: "Expired Cart", city: "St. Louis, MO" }]),
+        },
+        Location: {
+          select: vi.fn(() => ({ all: vi.fn().mockResolvedValue([staleLocation]) })),
+          where: vi.fn(() => ({ delete: deleteLocation })),
+        },
+      } },
+    };
+
+    await expect(fetchVendorsWithLocations()).resolves.toEqual([
+      expect.objectContaining({ id: 7, location: null }),
+    ]);
+    expect(deleteLocation).toHaveBeenCalledOnce();
+  });
+
+  it("returns a formatted vendor for a valid ID and reports missing vendors", async () => {
+    const rawVendor = { id: 31, name: "Coffee Cart", type: "food truck", city: "St. Louis, MO" };
+    state.db.orm.public.Vendor.where.mockReturnValue({
+      include: vi.fn(() => ({ first: vi.fn().mockResolvedValue(rawVendor) })),
+    });
+    const found = response();
+    await route("/:id", "get")({ params: { id: "31" } }, found, vi.fn());
+    expect(found.body.vendor).toMatchObject({ id: 31, name: "Coffee Cart" });
+
+    state.db.orm.public.Vendor.where.mockReturnValue({
+      include: vi.fn(() => ({ first: vi.fn().mockResolvedValue(null) })),
+    });
+    const missing = response();
+    await route("/:id", "get")({ params: { id: "32" } }, missing, vi.fn());
+    expect(missing.statusCode).toBe(404);
   });
 });
