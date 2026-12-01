@@ -329,23 +329,27 @@ export default function ProfilePage() {
   // Hydrate branding and keywords from the backend profile when signed in
   useEffect(() => {
     if (!baseProfile) return
-    const patch = {}
-    if (baseProfile.logo !== undefined) {
-      setVendorLogo(baseProfile.logo || "")
-      patch.logo = baseProfile.logo || null
-    }
-    if (baseProfile.banner !== undefined) {
-      setVendorBanner(baseProfile.banner || "")
-      patch.banner = baseProfile.banner || null
-    }
-    if (isBusiness && Array.isArray(baseProfile.keywords) && baseProfile.keywords.length > 0) {
-      setVendorKeywords(baseProfile.keywords)
-      patch.keywords = baseProfile.keywords
-    }
-    if (Object.keys(patch).length > 0) {
-      const updated = saveBusinessData(patch)
-      setBusinessData(updated)
-    }
+    const hydrationTimer = setTimeout(() => {
+      const patch = {}
+      if (baseProfile.logo !== undefined) {
+        setVendorLogo(baseProfile.logo || "")
+        patch.logo = baseProfile.logo || null
+      }
+      if (baseProfile.banner !== undefined) {
+        setVendorBanner(baseProfile.banner || "")
+        patch.banner = baseProfile.banner || null
+      }
+      if (isBusiness && Array.isArray(baseProfile.keywords) && baseProfile.keywords.length > 0) {
+        setVendorKeywords(baseProfile.keywords)
+        patch.keywords = baseProfile.keywords
+      }
+      if (Object.keys(patch).length > 0) {
+        const updated = saveBusinessData(patch)
+        setBusinessData(updated)
+      }
+    }, 0)
+
+    return () => clearTimeout(hydrationTimer)
   }, [baseProfile, isBusiness])
 
   const handleLogoUpload = async (e) => {
