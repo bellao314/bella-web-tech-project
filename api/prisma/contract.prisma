@@ -9,6 +9,8 @@ model User {
   city      String?
   latitude  Decimal?
   longitude Decimal?
+  logo      String?
+  banner    String?
   createdAt TimestamptzString @default(now())
   updatedAt temporal.updatedAtString()
   logs      logs[]
@@ -24,6 +26,9 @@ model Vendor {
   email     String?
   phone     String?
   website   String?
+  logo      String?
+  banner    String?
+  keywords  String[] @default([])
   location  Location?
   favorites Favorite[]
   @@rls

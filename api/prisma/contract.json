@@ -242,6 +242,13 @@
           },
           "User": {
             "fields": {
+              "banner": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "city": {
                 "nullable": true,
                 "type": {
@@ -274,6 +281,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "logo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -347,6 +361,9 @@
             },
             "storage": {
               "fields": {
+                "banner": {
+                  "column": "banner"
+                },
                 "city": {
                   "column": "city"
                 },
@@ -361,6 +378,9 @@
                 },
                 "latitude": {
                   "column": "latitude"
+                },
+                "logo": {
+                  "column": "logo"
                 },
                 "longitude": {
                   "column": "longitude"
@@ -384,6 +404,13 @@
           },
           "Vendor": {
             "fields": {
+              "banner": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "city": {
                 "nullable": false,
                 "type": {
@@ -402,6 +429,23 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "keywords": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "logo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -469,6 +513,9 @@
             },
             "storage": {
               "fields": {
+                "banner": {
+                  "column": "banner"
+                },
                 "city": {
                   "column": "city"
                 },
@@ -477,6 +524,12 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "keywords": {
+                  "column": "keywords"
+                },
+                "logo": {
+                  "column": "logo"
                 },
                 "name": {
                   "column": "name"
@@ -800,6 +853,11 @@
             },
             "User": {
               "columns": {
+                "banner": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "city": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -831,6 +889,11 @@
                 "latitude": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
+                  "nullable": true
+                },
+                "logo": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": true
                 },
                 "longitude": {
@@ -875,7 +938,19 @@
               ]
             },
             "Vendor": {
+              "checks": [
+                {
+                  "expression": "array_position(\"keywords\", NULL) IS NULL",
+                  "name": "Vendor_keywords_elem_not_null_f10c6f3f",
+                  "prefix": "Vendor_keywords_elem_not_null"
+                }
+              ],
               "columns": {
+                "banner": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "city": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -894,6 +969,23 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "keywords": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false
+                },
+                "logo": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "name": {
                   "codecId": "pg/text@1",
@@ -1029,7 +1121,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f9de0205327d908c884b0497365af322796590f254bfd7df9a225d51542bf1de"
+    "storageHash": "f081071b3a1d1a3edddddf24e9c250909c936bb8357b521af43300a85152f69e"
   },
   "execution": {
     "executionHash": "76ee8948067fff39e1b787eafdf2c9319ebe5e0f5029f71536b4f58b92d7790e",

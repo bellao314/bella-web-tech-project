@@ -94,7 +94,7 @@ export function formatVendor(vendor, userCoords = null) {
     },
     distance,
     distanceInMiles,
-    keywords: Array.isArray(vendor.keywords) ? vendor.keywords : getVendorKeywords(vendor),
+    keywords: Array.isArray(vendor.keywords) && vendor.keywords.length > 0 ? vendor.keywords : getVendorKeywords(vendor),
     hours: activeLocation?.hours || "10:00 AM – 6:00 PM",
     ...(activeLocation?.address ? { address: activeLocation.address } : {}),
     ...(activeLocation?.expiresAt ? { expiresAt: activeLocation.expiresAt } : {}),
@@ -194,12 +194,23 @@ router.put("/:id/branding", async (req, res, next) => {
     }
     const { logo, banner } = req.body || {};
     const existing = vendorBrandingStore.get(id) || {};
-    const updated = {
-      ...existing,
+    const dbUpdate = {
       ...(logo !== undefined ? { logo: typeof logo === "string" ? logo : null } : {}),
       ...(banner !== undefined ? { banner: typeof banner === "string" ? banner : null } : {}),
     };
+    const updated = {
+      ...existing,
+      ...dbUpdate,
+    };
     vendorBrandingStore.set(id, updated);
+
+    if (Object.keys(dbUpdate).length > 0) {
+      try {
+        await db.orm.public.Vendor.where({ id }).update(dbUpdate);
+      } catch {
+        // Fallback to in-memory store when DB is unavailable or mocked
+      }
+    }
 
     return res.json({
       success: true,
@@ -218,8 +229,18 @@ router.get("/:id/branding", async (req, res, next) => {
     if (!Number.isFinite(id)) {
       return res.status(400).json({ error: "Invalid vendor ID." });
     }
+    let vendor = null;
+    try {
+      vendor = await db.orm.public.Vendor.where({ id }).first();
+    } catch {
+      // Fallback to in-memory store when DB is unavailable or mocked
+    }
     const branding = vendorBrandingStore.get(id) || { logo: null, banner: null };
-    return res.json({ vendorId: id, ...branding });
+    return res.json({
+      vendorId: id,
+      logo: vendor?.logo !== undefined ? vendor.logo : (branding.logo ?? null),
+      banner: vendor?.banner !== undefined ? vendor.banner : (branding.banner ?? null),
+    });
   } catch (error) {
     next(error);
   }

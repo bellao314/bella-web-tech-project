@@ -66,7 +66,7 @@ router.get("/", async (req, res, next) => {
       const formatted = formatVendor(v, userCoords);
       return {
         ...formatted,
-        keywords: Array.isArray(v.keywords) ? v.keywords : getVendorKeywords(formatted),
+        keywords: Array.isArray(v.keywords) && v.keywords.length > 0 ? v.keywords : getVendorKeywords(formatted),
       };
     });
 

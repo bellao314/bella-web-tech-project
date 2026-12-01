@@ -1,0 +1,254 @@
+[
+  {
+    "id": "column.public.User.banner",
+    "label": "Add column \"banner\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "banner",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"banner\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "banner"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"banner\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"banner\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"banner\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "banner"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.logo",
+    "label": "Add column \"logo\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "logo",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"logo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "logo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"logo\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"logo\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"logo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "logo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Vendor.banner",
+    "label": "Add column \"banner\" to \"Vendor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "banner",
+        "table": "Vendor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"banner\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Vendor",
+          "banner"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"banner\"",
+        "sql": "ALTER TABLE \"public\".\"Vendor\" ADD COLUMN \"banner\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"banner\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Vendor",
+          "banner"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Vendor.keywords",
+    "label": "Add column \"keywords\" to \"Vendor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "keywords",
+        "table": "Vendor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"keywords\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Vendor",
+          "keywords"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"keywords\"",
+        "sql": "ALTER TABLE \"public\".\"Vendor\" ADD COLUMN \"keywords\" text[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"keywords\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Vendor",
+          "keywords"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Vendor.logo",
+    "label": "Add column \"logo\" to \"Vendor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "logo",
+        "table": "Vendor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"logo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Vendor",
+          "logo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"logo\"",
+        "sql": "ALTER TABLE \"public\".\"Vendor\" ADD COLUMN \"logo\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"logo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Vendor",
+          "logo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Vendor.Vendor_keywords_elem_not_null_f10c6f3f",
+    "label": "Add check constraint \"Vendor_keywords_elem_not_null_f10c6f3f\" on \"Vendor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Vendor_keywords_elem_not_null_f10c6f3f",
+        "table": "Vendor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Vendor_keywords_elem_not_null_f10c6f3f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Vendor_keywords_elem_not_null_f10c6f3f",
+          "public",
+          "\"public\".\"Vendor\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Vendor_keywords_elem_not_null_f10c6f3f\"",
+        "sql": "ALTER TABLE \"public\".\"Vendor\" ADD CONSTRAINT \"Vendor_keywords_elem_not_null_f10c6f3f\" CHECK (array_position(\"keywords\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Vendor_keywords_elem_not_null_f10c6f3f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Vendor_keywords_elem_not_null_f10c6f3f",
+          "public",
+          "\"public\".\"Vendor\""
+        ]
+      }
+    ]
+  }
+]

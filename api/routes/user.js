@@ -129,8 +129,6 @@ export async function handleProfile(req, res, next) {
 		const favorites = await getUserFavorites(user.id);
 		const userType = user.type || user.accountType || "customer";
 		const userBranding = userBrandingStore.get(user.id) || (user.email ? userBrandingStore.get(user.email) : null) || {};
-		const userLogo = user.logo || userBranding.logo || null;
-		const userBanner = user.banner || userBranding.banner || null;
 
 		let vendor = null;
 		let businessLocation = null;
@@ -180,6 +178,9 @@ export async function handleProfile(req, res, next) {
 				}
 			}
 		}
+		const userLogo = user.logo ?? vendor?.logo ?? userBranding.logo ?? null;
+		const userBanner = user.banner ?? vendor?.banner ?? userBranding.banner ?? null;
+		const vendorKeywords = Array.isArray(vendor?.keywords) ? vendor.keywords : undefined;
 		const vendorType = vendor?.type || vendorTypeStore.get(user.id) || (user.email ? vendorTypeStore.get(user.email) : null) || "Mobile Food & Beverage";
 
 		return res.json({
@@ -191,6 +192,7 @@ export async function handleProfile(req, res, next) {
 				accountType: userType,
 				vendorType: userType === "business" || userType === "vendor" ? vendorType : undefined,
 				category: userType === "business" || userType === "vendor" ? vendorType : undefined,
+				keywords: userType === "business" || userType === "vendor" ? (vendorKeywords ?? []) : undefined,
 				city: effectiveCity,
 				latitude: effectiveLat,
 				longitude: effectiveLng,
@@ -219,7 +221,7 @@ export async function handleUpdateProfile(req, res, next) {
 			return res.status(401).json({ error: "Authentication is required." });
 		}
 
-		const { city, name, email, vendorType, type, logo, banner, password, startTime, expiresAt, address, hours, clearLocation } = req.body || {};
+		const { city, name, email, vendorType, type, logo, banner, keywords, password, startTime, expiresAt, address, hours, clearLocation } = req.body || {};
 		const userType = user.type || user.accountType || "customer";
 		const isBusinessUser = userType === "business" || userType === "vendor";
 
@@ -247,15 +249,31 @@ export async function handleUpdateProfile(req, res, next) {
 			updatedAt: new Date(),
 		};
 
+		let normalizedKeywords;
+		if (keywords !== undefined) {
+			if (Array.isArray(keywords)) {
+				normalizedKeywords = keywords.map((k) => String(k).trim()).filter(Boolean);
+			} else if (typeof keywords === "string") {
+				normalizedKeywords = keywords.split(",").map((k) => k.trim()).filter(Boolean);
+			} else if (keywords === null) {
+				normalizedKeywords = [];
+			}
+		}
+
 		if (logo !== undefined || banner !== undefined) {
 			const existingBranding = userBrandingStore.get(user.id) || (user.email ? userBrandingStore.get(user.email) : null) || {};
+			const nextLogo = logo !== undefined ? (typeof logo === "string" ? logo : null) : existingBranding.logo;
+			const nextBanner = banner !== undefined ? (typeof banner === "string" ? banner : null) : existingBranding.banner;
 			const updatedBranding = {
 				...existingBranding,
-				...(logo !== undefined ? { logo: typeof logo === "string" ? logo : null } : {}),
-				...(banner !== undefined ? { banner: typeof banner === "string" ? banner : null } : {}),
+				...(logo !== undefined ? { logo: nextLogo } : {}),
+				...(banner !== undefined ? { banner: nextBanner } : {}),
 			};
 			userBrandingStore.set(user.id, updatedBranding);
 			if (user.email) userBrandingStore.set(user.email, updatedBranding);
+
+			if (logo !== undefined) updateData.logo = nextLogo;
+			if (banner !== undefined) updateData.banner = nextBanner;
 		}
 
 		// Email validation & update: both customers and vendors can update their email
@@ -360,6 +378,7 @@ export async function handleUpdateProfile(req, res, next) {
 			updatedUser = await db.orm.public.User.where({ id: user.id }).first();
 		} catch {}
 
+		let updatedVendor = null;
 		if (isBusinessUser) {
 			try {
 				let vendor = await db.orm.public.Vendor.where({ email: user.email }).first();
@@ -367,6 +386,7 @@ export async function handleUpdateProfile(req, res, next) {
 					vendor = await db.orm.public.Vendor.where({ name: user.name }).first();
 				}
 				if (vendor) {
+					updatedVendor = vendor;
 					const vendorUpdate = {};
 					if (updateData.name) vendorUpdate.name = updateData.name;
 					if (updateData.email) vendorUpdate.email = updateData.email;
@@ -374,8 +394,18 @@ export async function handleUpdateProfile(req, res, next) {
 					if (updateData.city !== undefined && updateData.city) {
 						vendorUpdate.city = updateData.city;
 					}
+					if (logo !== undefined) {
+						vendorUpdate.logo = typeof logo === "string" ? logo : null;
+					}
+					if (banner !== undefined) {
+						vendorUpdate.banner = typeof banner === "string" ? banner : null;
+					}
+					if (normalizedKeywords !== undefined) {
+						vendorUpdate.keywords = normalizedKeywords;
+					}
 					if (Object.keys(vendorUpdate).length > 0) {
 						await db.orm.public.Vendor.where({ id: vendor.id }).update(vendorUpdate);
+						updatedVendor = { ...vendor, ...vendorUpdate };
 					}
 
 					if (logo !== undefined || banner !== undefined) {
@@ -470,11 +500,12 @@ export async function handleUpdateProfile(req, res, next) {
 				accountType: userType,
 				vendorType: isBusinessUser ? resolvedVendorType : undefined,
 				category: isBusinessUser ? resolvedVendorType : undefined,
+				keywords: isBusinessUser ? (normalizedKeywords ?? (Array.isArray(updatedVendor?.keywords) ? updatedVendor.keywords : [])) : undefined,
 				city: finalCity || null,
 				latitude: finalLat,
 				longitude: finalLng,
-				logo: currentBranding.logo ?? null,
-				banner: currentBranding.banner ?? null,
+				logo: updatedUser?.logo !== undefined ? updatedUser.logo : (updateData.logo !== undefined ? updateData.logo : (currentBranding.logo ?? user.logo ?? null)),
+				banner: updatedUser?.banner !== undefined ? updatedUser.banner : (updateData.banner !== undefined ? updateData.banner : (currentBranding.banner ?? user.banner ?? null)),
 				createdAt: updatedUser?.createdAt || user.createdAt,
 				updatedAt: updatedUser?.updatedAt || updateData.updatedAt,
 				favorites,
