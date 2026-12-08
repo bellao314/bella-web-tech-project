@@ -17,7 +17,6 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "lint": "eslint .",
-    "db:migrate": "prisma db migrate --config prisma/prisma.config.ts",
     "test": "vitest run",
     "seed": "tsx prisma/seed.ts",
     "coverage": "npx vitest run --coverage"
@@ -37,7 +36,6 @@
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^8.57.1",
     "globals": "^15.15.0",
-    "prisma": "8.0.0-rc.17",
     "vitest": "^5.1.0"
   }
 }
