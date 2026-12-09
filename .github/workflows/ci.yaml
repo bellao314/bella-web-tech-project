@@ -80,7 +80,7 @@ jobs:
         working-directory: ./api
         env:
           DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/mobile_vendor_test
-        run: npx --yes prisma@8.0.0-rc.17 db migrate --config prisma/prisma.config.ts --db "$DATABASE_URL"
+        run: npx --yes prisma@8.0.0-rc.22 db migrate --config prisma/prisma.config.ts --db "$DATABASE_URL"
 
       - name: Run Tests with Coverage
         working-directory: ./api
