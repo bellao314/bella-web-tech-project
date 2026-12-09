@@ -49,6 +49,20 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: mobile_vendor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -58,76 +72,20 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Start LocalStack
-        env:
-          LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
-        run: |
-          docker run --detach --rm --name localstack \
-            --publish 4566:4566 \
-            --publish 4510-4559:4510-4559 \
-            --env LOCALSTACK_AUTH_TOKEN \
-            --env SERVICES=rds \
-            --volume /var/run/docker.sock:/var/run/docker.sock \
-            localstack/localstack-pro:latest
-
-          until curl --fail --silent http://localhost:4566/_localstack/health > /dev/null; do
-            sleep 2
-          done
-
-      - name: Create LocalStack RDS PostgreSQL instance
-        env:
-          AWS_ACCESS_KEY_ID: test
-          AWS_SECRET_ACCESS_KEY: test
-          AWS_DEFAULT_REGION: us-east-1
-        run: |
-          aws --endpoint-url=http://localhost:4566 rds create-db-instance \
-            --db-instance-identifier mobile-vendor-test \
-            --engine postgres \
-            --db-name mobile_vendor_test \
-            --master-username appuser \
-            --master-user-password localstackpassword \
-            --db-instance-class db.t3.small
-
-          for _ in {1..60}; do
-            DB_STATUS=$(aws --endpoint-url=http://localhost:4566 rds describe-db-instances \
-              --db-instance-identifier mobile-vendor-test \
-              --query 'DBInstances[0].DBInstanceStatus' \
-              --output text)
-            if [ "$DB_STATUS" = "available" ]; then
-              break
-            fi
-            sleep 2
-          done
-
-          test "$DB_STATUS" = "available"
-          DB_HOST=$(aws --endpoint-url=http://localhost:4566 rds describe-db-instances \
-            --db-instance-identifier mobile-vendor-test \
-            --query 'DBInstances[0].Endpoint.Address' \
-            --output text)
-          DB_PORT=$(aws --endpoint-url=http://localhost:4566 rds describe-db-instances \
-            --db-instance-identifier mobile-vendor-test \
-            --query 'DBInstances[0].Endpoint.Port' \
-            --output text)
-          for _ in {1..60}; do
-            if nc -z "$DB_HOST" "$DB_PORT"; then
-              break
-            fi
-            sleep 2
-          done
-          nc -z "$DB_HOST" "$DB_PORT"
-          echo "DATABASE_URL=postgresql://appuser:localstackpassword@${DB_HOST}:${DB_PORT}/mobile_vendor_test" >> "$GITHUB_ENV"
-
       - name: Install Dependencies
         working-directory: ./api
         run: npm i
 
       - name: Apply database migrations
         working-directory: ./api
+        env:
+          DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/mobile_vendor_test
         run: npx --yes prisma@8.0.0-rc.17 db migrate --config prisma/prisma.config.ts --db "$DATABASE_URL"
 
       - name: Run Tests with Coverage
         working-directory: ./api
         env:
+          DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/mobile_vendor_test
           JWT_SECRET: TEST_JWT_SECRET
           BASE_URL: "http://localhost:5173"
         run: npm run coverage
