@@ -32,6 +32,9 @@ DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/mobile_vendor
 
 # Google Maps API Key
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+
+#LocalStack Auth Token
+LOCALSTACK_AUTH_TOKEN=generated_token_here_using_localstack_docs
 ```
 
 For Frontend:
